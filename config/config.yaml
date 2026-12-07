@@ -1,0 +1,268 @@
+# at-mutational-phenotypes configuration. Every value here is the one used for the paper.
+# Schemas: workflow/schemas/config.schema.yaml, dupcaller_strategies.schema.yaml, samples.schema.yaml.
+# Paths are relative to the repository root; data/ holds the inputs listed in README.md.
+
+#############################
+###       Resources       ###
+#############################
+
+tmpdir: "tmp"   # temporary files of MarkDuplicates / bwa sort / GATK; point this at fast local or scratch storage
+
+#############################
+### Project configuration ###
+#############################
+
+#seq_id: "test"
+samples: 'config/sample_file.csv'
+ma_lines: 'config/ma_lines.csv'
+sra_runs: 'config/sra_runs.tsv'   # SRA run accession of every library (BioProject PRJNA1153585)
+reads_from_sra: false   # true: download every library's reads from SRA (rules/download.smk) instead of reading data/samples/
+# MA-line joint genotyping (workflow/rules/ma_lines.smk), Weng et al. 2019 Methods:
+# per-line gVCF -> GenomicsDBImport/GenotypeGVCFs all sites per chromosome; variant AN > min_an (QD > min_qd if set),
+# hom alt in one line with DP > min_dp_variant; callable = line DP >= min_dp_callable and QUAL >= min_qual,
+# within the DupCaller callable BEDs. Weng Col-0 lines only; BAMs are temporary (deleted after the gVCF).
+ma_joint:
+  experiment: Col-0_LD_control_weng_2019
+  chroms: [Chr1, Chr2, Chr3, Chr4, Chr5]
+  min_qd: null               # Weng Methods say QD > 30, but their GATK.sh (figshare 6456065) applies no QD to the
+                             # published unique calls; GATK resets QD>=35 to ~N(30,3), so QD>30 drops ~half at random
+  min_an: 107                # AN > 107 = more than half of 107 diploid lines genotyped
+  min_dp_variant: 3          # DP > 3 in the mutant line
+  min_dp_callable: 3         # DP >= 3 at callable sites
+  min_qual: 30
+  # final strategy's callable region (rule strategy_callable_bed_<final_strategy>; per plant)
+  snv_callable_bed: results/callable/v5_pon2_learn_recur_snv_callable.bed   # follows final_strategy
+  indel_callable_bed: results/callable/v5_pon2_learn_recur_indel_callable.bed
+
+###############################
+### Analysis config options ###
+###############################
+
+negative_control: true #if true, will shuffle the strands of the reads for the specified samples to create a negative control for downstream analysis.
+germline_exclude_seq_ids: ['20240809_Col_0_pilot'] # left out of germline joint-genotyping cohorts (shallow pilot, ~0.5x duplex per library)
+germline_recurrence_min: 2 # Tier2 germline_vcf_filter: min individuals carrying a site (capped at n); >=2 plants for all genotypes (single-plant calls mostly removed downstream by -m not_private mask)
+overlap_trim: false # true = fastp overlap trim (rule dup_overlap_trim) between DupCaller trim and bwa; removes read-through
+                    # tails past short-fragment ends. Off until the calibration re-map (calib_q2_tmp/fastp_remap) is evaluated.
+negative_genotype: 'Col-0 26' #genotype to use to make the shuffled negative control
+
+reference:
+  #ftp:
+  fasta: "data/Athaliana_447_TAIR10.fa"
+  annotation: "data/Atha_genes.bed"
+  gft_annotation: "data/Araport11_GTF_genes_transposons.current.gtf"
+# DupCaller v5 samples, panel of normals and masks (workflow/rules/pon.smk)
+dupcaller_v5:
+  # shared inputs for the named DupCaller strategies (dupcaller_strategies below): v5 reference index, PoN scans, masks
+  samples: all                 # libraries that get masks / can be called (43 libraries after exclude_seq_ids)
+  exclude: []                  # sample_ids to skip
+  exclude_seq_ids: [20240809_Col_0_pilot]   # shallow pilot: not in samples: all, not in the PoN panels
+  # runs (must also be in exclude_seq_ids) that get masks and can be called by a strategy listing their libraries,
+  # but never vote in a PoN panel (pilot stays out of pon2) -> strategy v5_pon2_pilot
+  call_only_seq_ids: [20240809_Col_0_pilot]
+  # uni-1D/+ on reference B (TAIR10 with the Chr1 UNI block replaced by Ws-4; built by workflow/rules/uni_ws.smk):
+  # these samples are called on their whole-genome remap to B with B's germline union VCF (-g); their PoN masks are
+  # lifted to B and exclude_regions (non-Col fragments OUTSIDE the haplotype-split Chr1 block, B = TAIR10 coords there,
+  # 0-based half-open) are added to both -m and -id. The Ws block (block_region) is also PoN-scanned on the uni B BAMs
+  # (same thresholds) and those alleles are masked too. Calls/coverage are in B coordinates.
+  uni_ws:
+    samples: [KVKCS002G, KVKCS002H, KVKCS002I]
+    bam_dir: results/uni_ws/bam/uniWs4                                  # {sample_id}.mkdp.dup.bam(.bai)
+    fasta: results/uni_ws/ref/TAIR10_uniWs4.fa
+    chain: results/uni_ws/ref/TAIR10_uniWs4.chain                       # TAIR10 -> B (Chr1 only)
+    germline_vcf: results/uni_ws/germline/uniWs4/uni1d.g_union.vcf.gz   # (+ .tbi)
+    exclude_regions: ['Chr1:1193320-9601060', 'Chr4:8544853-9781293']   # from data/uni1d_ws_introgression_exclude.B.bed
+    block_region: 'Chr1:19700527-22661836'   # Ws-4 block on B (1-based, bcftools -r): extra PoN scan of the uni B BAMs
+    pon2_b_libraries: [KVKCS002A, KVKCS002G, KVKCS002H, KVKCS002I]   # reference-B BAMs scanned genome-wide for pon2
+  pon:
+    include_own: true          # the plant counts towards scan_min_plants itself (masks_own/, the pon_own run)
+    genotypes: null            # null = plants of every genotype; or a list, e.g. ['Col-0']
+    individuals: null          # null = every plant; or a list of individual names
+    exclude_individuals: []    # calibration plant col_0_1-8 is in: the genome-wide scan pools its 7 libraries
+    min_alt: 3
+    min_frac: 0.01
+    min_plants: 2
+    min_bq: 30
+    min_mapq: 40
+    # genome-wide PoN (rule dupcaller_v5_pon_scan*, masks: pon): counts alt MOLECULES (non-duplicate reads), pooled
+    # over ALL of a plant's libraries (tissues, technical replicates), so each plant counts once. A plant passes an
+    # allele with >= scan_min_alt alt molecules at >= scan_min_frac; each plant's mask (used by all its libraries) is
+    # every position passed by >= scan_min_plants plants other than itself. exclude_individuals above also applies:
+    # an excluded plant is not in the panel but still gets a mask from all panel plants.
+    scan_min_bq: 20            # e2 bases are binned Q40/Q24/Q9; artifact alts sit in the Q24 bin, so not 30
+    scan_min_alt: 3
+    scan_min_frac: 0.05
+    scan_min_plants: 2
+    scan_regions: [Chr1, Chr2, Chr3, Chr4, Chr5]   # contigs the PoN scan covers; null = whole genome
+    scan_coverage_from: null   # e.g. dupcaller_v5_nomask: report how much of that run's covered bp the masks remove
+  # pon2: genome-wide noise mask for platform (sequencing) errors (rules dupcaller_v5_pon2_*, target dupcaller_v5_pon2_all,
+  # -> dupcaller_v5_pon2_scan/). Same panel plants as the pon scan, but every read counts: duplicate-flagged reads
+  # INCLUDED and both mates of an overlapping pair counted (sequencing errors are made per read), bases at
+  # BQ >= scan_min_bq (DupCaller call --minBq default 18 = NovaSeq X Q24 + Q40), MAPQ >= min_mapq. Each LIBRARY is
+  # scanned and votes on its own (no per-plant pooling; sequencing errors are made per library): a library passes an
+  # allele with >= scan_min_alt alt reads at >= scan_min_frac of its reads; a position is masked when
+  # >= scan_min_plants libraries pass an allele there (include_own: true counts the plant's own libraries, as
+  # masks: pon_own). merged.tsv.gz keeps n_plants = distinct plants, for filtering single-plant sites later.
+  pon2:
+    scan_min_bq: 18
+    min_mapq: 40
+    scan_min_alt: 3
+    scan_min_frac: 0.01
+    scan_min_plants: 2
+    include_own: true
+    scan_regions: [Chr1, Chr2, Chr3, Chr4, Chr5]
+    organelle_regions: [ChrM, ChrC]   # separate organelle scan -> dupcaller_v5_pon2_scan_organelle/
+
+# DupCaller versions (workflow/rules/reference.smk): conda env (workflow/envs/), directory under results/ holding
+# that version's indexed reference copies (ref/ = TAIR10, ref_uniWs4/ = uni-1D/+ reference B; index schemas differ
+# between versions), default call flags. Add a version = new env yml + entry here; strategies pick one with caller:.
+dupcaller_callers:
+  v5:           # 1.2.12 + mate merge / fragment key / indel context trim (fork e20-mate-merge @ 0c89dde)
+    env: dupcaller_v5.yml
+    ref_dir: dupcaller_v5_ponmask_own
+    flags: '--mate-merge --fragment-key --indel-context-trim'
+
+# Named DupCaller strategies (workflow/rules/calling.smk; schema workflow/schemas/dupcaller_strategies.schema.yaml).
+# Each strategy is finalized to results/dupcaller/{seq_id}/<name>/nuclear/{sid}/ (strat = <name>).
+# Targets: dupcaller_strategy_<name>, dupcaller_strategy_helpers_<name>, dupcaller_strategies_all.
+dupcaller_strategies:
+  defaults:
+    caller: v5                  # dupcaller_callers key; call flags default to the caller's
+    maxaf: 0.35
+    rescue: false
+    regions: 'Chr{1..5}'        # nuclear only
+    threads: 16
+    call_mem_mb: 64000
+    samples: all                # = dupcaller_v5 samples (43 libraries)
+    error_profile: learn
+    recurrence: false           # false | posthoc | recall
+    unique: false               # false | library | plant
+    rate_dispersion: shared     # figure rate tests: shared | group | moderated (qp_rate_helpers.R)
+  strategies:
+    v5_pon2_learn:
+      # the paper's calls: pon2 platform-error masks, -maf 0.35 --rescue, error profile learned in-call
+      call_mem_mb: 96000             # calls with a learned error profile peaked at 78 GB
+      snv_mask: results/dupcaller_v5_pon2_scan/masks_own/{plant}_snv.bed.gz
+      indel_mask: results/dupcaller_v5_pon2_scan/masks_own/{plant}_indel.bed.gz
+      rescue: true
+      error_profile: learn
+      unique: plant
+      shared_tissue:
+        pon_votes: results/dupcaller_v5_pon2_scan/merged.tsv.gz
+    v5_pon2_learn_recur:
+      # final strategy: v5_pon2_learn + post-hoc cross-plant recurrence position mask, one call per plant
+      calls_from: v5_pon2_learn
+      recurrence: posthoc
+      unique: plant
+      rescue: true
+      shared_tissue:
+        pon_votes: results/dupcaller_v5_pon2_scan/merged.tsv.gz
+    v5_pon2_chloroplast:
+      # ChrC only, as v5_pon2_learn_recur (-maf 0.35 --rescue, posthoc recurrence,
+      # unique plant) with the organelle pon2 masks; uni libraries use the same masks (organelles
+      # identical on reference B) -> results/dupcaller/{seq_id}/v5_pon2_chloroplast/chloroplast/
+      regions: 'ChrC'
+      contigs: [ChrC]
+      compartment: chloroplast
+      snv_mask: results/dupcaller_v5_pon2_scan_organelle/masks_own/{plant}_snv.bed.gz
+      indel_mask: results/dupcaller_v5_pon2_scan_organelle/masks_own/{plant}_indel.bed.gz
+      uni_snv_mask: results/dupcaller_v5_pon2_scan_organelle/masks_own/{plant}_snv.bed.gz
+      uni_indel_mask: results/dupcaller_v5_pon2_scan_organelle/masks_own/{plant}_indel.bed.gz
+      rescue: true
+      error_profile: learn           # learned in-call from ChrC reads, not borrowed
+      recurrence: posthoc
+      unique: plant
+      shared_tissue: false
+    v5_pon2_mitochondria:
+      # ChrM only, as v5_pon2_learn_recur (-maf 0.35 --rescue, posthoc recurrence,
+      # unique plant) with the organelle pon2 masks; uni libraries use the same masks (organelles
+      # identical on reference B) -> results/dupcaller/{seq_id}/v5_pon2_mitochondria/mitochondria/
+      regions: 'ChrM'
+      contigs: [ChrM]
+      compartment: mitochondria
+      snv_mask: results/dupcaller_v5_pon2_scan_organelle/masks_own/{plant}_snv.bed.gz
+      indel_mask: results/dupcaller_v5_pon2_scan_organelle/masks_own/{plant}_indel.bed.gz
+      uni_snv_mask: results/dupcaller_v5_pon2_scan_organelle/masks_own/{plant}_snv.bed.gz
+      uni_indel_mask: results/dupcaller_v5_pon2_scan_organelle/masks_own/{plant}_indel.bed.gz
+      rescue: true
+      error_profile: learn           # learned in-call from ChrM reads, not borrowed
+      recurrence: posthoc
+      unique: plant
+      shared_tissue: false
+
+# Gene expression classes (rule expression_classes -> results/annotation/expression_classes/<set>/): WT atlas
+# (Mergner et al. 2020, expression_atlas above). <set>_not = tissue-mean TPM < threshold in every listed
+# tissue; <set>_q1..q4 = the other genes in quartiles of mean TPM across the listed tissues. One BED per class.
+# shoot (Fig 3G + 4F): vegetative above-ground tissues; no flowers, pollen, seed/silique or root.
+# uni-1D/+ reference B build (workflow/rules/uni_ws.smk; outputs at the dupcaller_v5.uni_ws paths).
+uni_ws_build:
+  ws4_url: https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/036/941/295/GCA_036941295.1_ASM3694129v1/GCA_036941295.1_ASM3694129v1_genomic.fna.gz
+  ws4_chrom: CP138126.1                # Ws-4 Chr1
+  block_query_start0: 19500000         # TAIR10 Chr1 block aligned to Ws-4 (0-based start, end)
+  block_query_end: 23000000
+  left0: 19700000                      # requested splice ends (TAIR10, 0-based; snapped to long identical runs)
+  right0: 22750000
+  min_run: 300
+  uni1d_bases:                         # Ws-4 1-based position: [Ws-4 base, uni-1D base] (Sanger-confirmed)
+    26940217: [T, A]
+    26940222: [C, T]
+    26940224: [A, C]
+    26940228: [A, G]
+    26940230: [A, C]
+  control_samples: [KVKCS002A]         # Col-0 remapped to B too: pon2 B-scan voter (dupcaller_v5.uni_ws.pon2_b_libraries)
+  germline_window: Chr1:19400000-23000000   # B coordinates
+  block_b_start: 19700527              # Ws-4 block on B: Tier 2 recurrence skipped inside, raw non-ref sites added
+  block_b_end: 22661836
+  hotspot: [Chr1, 22519650, T, A, 0.614]    # TAIR10 Chr1:22,624,721; never emitted by HaplotypeCaller (GQ 0)
+  tair10_germline_vcf: results/dupcaller/germline/uni-1D-+_.germline_filt.vcf.gz
+# Cross-species MSH2/ATM KO spectra from published data (workflow/rules/cross_species.smk; contrasts in the TOML)
+cross_species: config/cross_species.toml
+# WT expression atlas: Mergner et al. 2020 processed RNA-seq (gene TPM), ArrayExpress E-MTAB-7978
+expression_atlas:
+  url: https://ftp.ebi.ac.uk/biostudies/fire/E-MTAB-/978/E-MTAB-7978/Files
+expression_classes:
+  shoot:
+    threshold: 1
+    tissues:
+      - 'adult, cotyledon, not applicable'
+      - 'adult, petiole, rosette leaf 7 petiole'
+      - 'adult, rosette leaf, rosette leaf 1'
+      - 'adult, rosette leaf, rosette leaf 10'
+      - 'adult, rosette leaf, rosette leaf 11'
+      - 'adult, rosette leaf, rosette leaf 12'
+      - 'adult, rosette leaf, rosette leaf 2'
+      - 'adult, rosette leaf, rosette leaf 3'
+      - 'adult, rosette leaf, rosette leaf 4'
+      - 'adult, rosette leaf, rosette leaf 5'
+      - 'adult, rosette leaf, rosette leaf 6'
+      - 'adult, rosette leaf, rosette leaf 7'
+      - 'adult, rosette leaf, rosette leaf 7 distal part'
+      - 'adult, rosette leaf, rosette leaf 7 proximal part'
+      - 'adult, rosette leaf, rosette leaf 8'
+      - 'adult, rosette leaf, rosette leaf 9'
+      - 'seedling, cotyledon, not applicable'
+      - 'seedling, mixed shoot apical meristem, cotyledon and first leaves, not applicable'
+      - 'adult, adult vascular leaf, not applicable'
+      - 'adult, cauline leaf, not applicable'
+      - 'adult, stem internode, second internode'
+      - 'adult, stem node, first node'
+      - 'seedling, hypocotyl, not applicable'
+# Figures (workflow/rules/figures.smk): every Fig 1-5 / Supp Fig 1-6 panel + Tables S1-S2 per strategy, in
+# output/figures/<strategy>/. final_strategy -> target final_figures copies its set to output/figures/final_figures/
+# under the paper's file names.
+figure_strategies: []   # extra strategies to draw figures for (final_strategy is always drawn)
+final_strategy: v5_pon2_learn_recur
+# helper tables every figure strategy gets (merged under a strategy's own helpers)
+figure_helpers:
+  region_burden:                 # {sid}_sbs_burden_re_estimate_<region>.txt + unique-site counts (Fig 2F, 3, 5)
+    # final figures use only genic / intergenic / TE (Fig 2F); the expression and methylation
+    # region BEDs fed the retired old Figure 3 (fig3_* rules) and are dropped
+    regions: [genic, intergenic, TE]
+  region_oe:                     # observed / expected SNVs per genic / intergenic / TE, per sample set
+    default: [KVKCS004A, KVKCS004B, KVKCS004C, KVKCS005A, KVKCS005B, KVKCS005C, KVKCS005D, KVKCS005E,
+              KVKCS005F, KVKCS005G, KVKCS005H, KVKCS005I]                       # Col-0 LD tissues (Fig 2F)
+    repair: [KVKCS001A, KVKCS001B, KVKCS001C, KVKCS001D, KVKCS001E, KVKCS001F, KVKCS001G, KVKCS002A,
+             KVKCS002B, KVKCS002C, KVKCS002D, KVKCS002E, KVKCS002F, KVKCS004E, KVKCS004F, KVKCS004G,
+             KVKCS004H, KVKCS004I]                                              # WT SD + repair mutants (Fig 4F)
+    autoimmune: [KVKCS001A, KVKCS001B, KVKCS001C, KVKCS001D, KVKCS001E, KVKCS001F, KVKCS001G, KVKCS002A,
+                 KVKCS002B, KVKCS002C, KVKCS003A, KVKCS003B, KVKCS003C, KVKCS003D, KVKCS003E, KVKCS003F,
+                 KVKCS003G, KVKCS003H, KVKCS003I, KVKCS004D, KVKCS002G, KVKCS002H, KVKCS002I]  # Supp Fig 5A

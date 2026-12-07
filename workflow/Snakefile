@@ -1,0 +1,32 @@
+# at-mutational-phenotypes: duplex-sequencing somatic mutation calls and paper figures for Arabidopsis
+# DNA-repair and autoimmune mutants. `snakemake` with no target builds every final figure and table.
+from snakemake.utils import min_version
+
+min_version("8.0")
+
+
+configfile: "config/config.yaml"
+
+
+include: "rules/common.smk"
+
+
+include: "rules/download.smk"
+include: "rules/reference.smk"
+include: "rules/mapping.smk"
+include: "rules/germline.smk"
+include: "rules/pon.smk"
+include: "rules/uni_ws.smk"
+include: "rules/calling.smk"
+include: "rules/annotation.smk"
+include: "rules/cross_species.smk"
+include: "rules/ma_lines.smk"
+include: "rules/figures.smk"
+include: "rules/tables.smk"
+
+
+rule all:
+    # every main and supplementary figure and table of the paper, under output/figures/final_figures/
+    default_target: True
+    input:
+        rules.final_figures.output,

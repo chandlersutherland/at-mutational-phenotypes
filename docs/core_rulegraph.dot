@@ -1,0 +1,230 @@
+digraph core {
+	graph [bgcolor=white,
+		fontname=Helvetica,
+		fontsize=14,
+		nodesep=0.25,
+		rankdir=TB,
+		ranksep=0.45
+	];
+	node [fillcolor=white,
+		fontname=Helvetica,
+		fontsize=10,
+		shape=box,
+		style="rounded,filled"
+	];
+	edge [arrowsize=0.6,
+		color="#777777"
+	];
+	subgraph cluster_reference {
+		graph [color="#e8e8e8",
+			fillcolor="#e8e8e8",
+			label=Reference,
+			style="rounded,filled"
+		];
+		n10		 [label=bwa_index];
+		n18		 [label=dupcaller_ref_copy_v5_ref];
+		n36		 [label=dupcaller_ref_copy_v5_ref_uniWs4];
+		n19		 [label=dupcaller_ref_index_v5_ref];
+		n37		 [label=dupcaller_ref_index_v5_ref_uniWs4];
+		n20		 [label=dupcaller_ref_perf_v5_ref];
+		n38		 [label=dupcaller_ref_perf_v5_ref_uniWs4];
+	}
+	subgraph cluster_mapping {
+		graph [color="#cfe2f3",
+			fillcolor="#cfe2f3",
+			label="Mapping + duplex families",
+			style="rounded,filled"
+		];
+		n8		 [label=dup_bwa_map];
+		n9		 [label=dup_extract_barcode];
+		n6		 [label=dup_mark_duplicates];
+		n16		 [label=dup_mark_duplicates_germline];
+		n7		 [label=dup_samtools];
+		n11		 [label=dup_samtools_2];
+		n45		 [label=index_ref_genome];
+	}
+	subgraph cluster_germline {
+		graph [color="#d9ead3",
+			fillcolor="#d9ead3",
+			label="Germline variants",
+			style="rounded,filled"
+		];
+		n17		 [label=gatk_seq_dict];
+		n13		 [label=genotype_gvcfs];
+		n12		 [label=germline_vcf_filter];
+		n14		 [label=individual_gvcf];
+		n15		 [label=merge_individual_bams];
+	}
+	subgraph cluster_uni_ws {
+		graph [color="#fff2cc",
+			fillcolor="#fff2cc",
+			label="uni-1D/+ reference B (Ws-4 block)",
+			style="rounded,filled"
+		];
+		n35		 [label=uni_ws_block_germline_bam];
+		n31		 [label=uni_ws_block_paf];
+		n29		 [label=uni_ws_build_ref];
+		n30		 [label=uni_ws_download_ws4];
+		n33		 [label=uni_ws_germline_union];
+		n34		 [label=uni_ws_gvcf];
+		n27		 [label=uni_ws_map];
+		n26		 [label=uni_ws_markdup];
+		n32		 [label=uni_ws_ref_index];
+		n28		 [label=uni_ws_trim];
+	}
+	subgraph cluster_pon {
+		graph [color="#fce5cd",
+			fillcolor="#fce5cd",
+			label="Panel of normals + masks",
+			style="rounded,filled"
+		];
+		n21		 [label=dupcaller_v5_pon2_mask];
+		n107		 [label=dupcaller_v5_pon2_organelle_mask];
+		n109		 [label=dupcaller_v5_pon2_organelle_scan];
+		n108		 [label=dupcaller_v5_pon2_organelle_scan_merge];
+		n23		 [label=dupcaller_v5_pon2_scan];
+		n41		 [label=dupcaller_v5_pon2_scan_b];
+		n22		 [label=dupcaller_v5_pon2_scan_merge];
+		n40		 [label=dupcaller_v5_pon2_scan_merge_b];
+		n39		 [label=dupcaller_v5_pon2_uniws_mask];
+	}
+	subgraph cluster_calling {
+		graph [color="#f4cccc",
+			fillcolor="#f4cccc",
+			label="DupCaller calling + burden",
+			style="rounded,filled"
+		];
+		n5		 [label=strategy_call];
+		n54		 [label=strategy_callable_bed_v5_pon2_learn_recur];
+		n43		 [label=strategy_covcache];
+		n4		 [label=strategy_coverage_bed];
+		n42		 [label=strategy_estimate];
+		n25		 [label=strategy_finalize_v5_pon2_learn_recur];
+		n64		 [label=strategy_region_burden_v5_pon2_learn_recur];
+		n67		 [label=strategy_region_oe_v5_pon2_learn_recur];
+		n125		 [label=strategy_region_oe_v5_pon2_learn_recur_autoimmune];
+		n82		 [label=strategy_region_oe_v5_pon2_learn_recur_repair];
+	}
+	subgraph cluster_annotation {
+		graph [color="#d9d2e9",
+			fillcolor="#d9d2e9",
+			label=Annotation,
+			style="rounded,filled"
+		];
+		n49		 [label=bsgenome_tair10];
+		n87		 [label=expression_atlas_download];
+		n86		 [label=expression_atlas_table];
+		n85		 [label=expression_classes];
+		n104		 [label=gene_annotation];
+		n44		 [label=genome_trinuc_freq];
+		n65		 [label=index_region_bed];
+		n66		 [label=region_beds];
+	}
+	subgraph cluster_ma_lines {
+		graph [color="#d0e0e3",
+			fillcolor="#d0e0e3",
+			label="MA lines (Weng et al. 2019)",
+			style="rounded,filled"
+		];
+		n60		 [label=bwa_map_ma];
+		n61		 [label=download_ma_fastq];
+		n53		 [label=ma_joint_burden];
+		n55		 [label=ma_joint_extract];
+		n57		 [label=ma_joint_genomicsdb];
+		n56		 [label=ma_joint_genotype];
+		n58		 [label=ma_joint_gvcf];
+		n59		 [label=mark_duplicates_ma];
+		n62		 [label=samtools_index_ma];
+	}
+	subgraph cluster_cross_species {
+		graph [color="#ead1dc",
+			fillcolor="#ead1dc",
+			label="Other species (MSH2 / ATM)",
+			style="rounded,filled"
+		];
+		n90		 [label=cs_analyze];
+		n91		 [label=cs_build_tables];
+		n93		 [label=cs_download_genome];
+		n92		 [label=cs_download_supplements];
+		n94		 [label=cs_genome_denominators];
+	}
+	n10 -> n8;
+	n10 -> n60;
+	n18 -> n20;
+	n36 -> n38;
+	n19 -> n5;
+	n37 -> n5;
+	n20 -> n19;
+	n38 -> n37;
+	n8 -> n7;
+	n9 -> n8;
+	n6 -> n11;
+	n16 -> n15;
+	n7 -> n6;
+	n11 -> n16;
+	n11 -> n109;
+	n11 -> n23;
+	n45 -> n44;
+	n17 -> n15;
+	n17 -> n109;
+	n17 -> n23;
+	n17 -> n104;
+	n17 -> n66;
+	n17 -> n58;
+	n13 -> n12;
+	n12 -> n33;
+	n14 -> n13;
+	n15 -> n14;
+	n35 -> n34;
+	n31 -> n29;
+	n29 -> n36;
+	n29 -> n32;
+	n30 -> n31;
+	n33 -> n5;
+	n34 -> n33;
+	n27 -> n26;
+	n26 -> n35;
+	n26 -> n41;
+	n32 -> n27;
+	n28 -> n27;
+	n21 -> n39;
+	n107 -> n5;
+	n109 -> n108;
+	n108 -> n107;
+	n23 -> n22;
+	n41 -> n40;
+	n22 -> n21;
+	n40 -> n39;
+	n39 -> n5;
+	n5 -> n43;
+	n5 -> n4;
+	n5 -> n42;
+	n54 -> n55;
+	n43 -> n25;
+	n42 -> n25;
+	n25 -> n54;
+	n25 -> n64;
+	n25 -> n67;
+	n25 -> n125;
+	n25 -> n82;
+	n87 -> n86;
+	n86 -> n85;
+	n44 -> n25;
+	n65 -> n64;
+	n65 -> n67;
+	n65 -> n125;
+	n65 -> n82;
+	n66 -> n65;
+	n60 -> n62;
+	n61 -> n60;
+	n55 -> n53;
+	n57 -> n56;
+	n56 -> n55;
+	n58 -> n57;
+	n59 -> n58;
+	n62 -> n59;
+	n91 -> n90;
+	n93 -> n94;
+	n92 -> n91;
+	n94 -> n91;
+}

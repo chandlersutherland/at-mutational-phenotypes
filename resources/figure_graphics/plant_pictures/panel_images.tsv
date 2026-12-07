@@ -1,0 +1,9 @@
+genotype	file	width	height	pot_x0	pot_y0	pot_x1	pot_y1
+Col-0 26	panel_Col-0_26.png	753	704	186.0	145.8	683.8	645.8
+atm	panel_atm.png	502	489	0.6	0.3	500.6	487.9
+csa	panel_csa.png	495	501	0.3	0.5	494.1	500.5
+msh2	panel_msh2.png	501	500	0.5	0.5	500.5	499.7
+dnd1	panel_dnd1.png	501	497	0.7	0.7	500.7	495.8
+snc1-1	panel_snc1-1.png	526	511	30.1	10.3	524.7	510.3
+snc2-1d	panel_snc2-1d.png	495	502	0.4	0.8	493.8	500.8
+uni-1D/+	panel_uni-1Dhet.png	497	502	0.9	0.9	496.4	500.9

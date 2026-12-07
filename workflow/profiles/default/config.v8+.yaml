@@ -1,0 +1,4 @@
+# Local profile (used automatically when no --profile is given)
+software-deployment-method: conda
+printshellcmds: True
+rerun-triggers: mtime

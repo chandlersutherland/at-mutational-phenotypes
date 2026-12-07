@@ -1,0 +1,101 @@
+$schema: "http://json-schema.org/draft-07/schema#"
+description: >
+  config.dupcaller_strategies: named DupCaller v5 calling strategies (workflow/rules/calling.smk).
+  Per-strategy keys fall back to dupcaller_strategies.defaults, then to the built-in defaults in that rule file.
+definitions:
+  strategy:
+    type: object
+    additionalProperties: false
+    properties:
+      caller: {type: string, description: "DupCaller version: a key of dupcaller_callers"}
+      calls_dir: {type: [string, "null"], description: "DupCaller output dir relative to OUTDIR (adopt an existing run)"}
+      calls_from: {type: [string, "null"], description: "reuse this strategy's calls"}
+      snv_mask: {type: [string, "null"], description: "-m BED template with {plant}"}
+      indel_mask: {type: [string, "null"], description: "-id BED template with {plant}"}
+      uni_snv_mask: {type: [string, "null"]}
+      uni_indel_mask: {type: [string, "null"]}
+      maxaf: {type: number, minimum: 0, maximum: 1}
+      contigs: {type: [array, "null"], items: {type: string}, description: "contigs kept by finalize (default Chr1-5); set with regions for organelle strategies"}
+      compartment: {type: string, pattern: '^[A-Za-z0-9_]+$', description: "strat subdirectory: results/dupcaller/{seq_id}/<strategy>/<compartment>/ (default nuclear)"}
+      rescue: {type: boolean}
+      regions: {type: string}
+      flags: {type: string}
+      threads: {type: integer, minimum: 1}
+      call_mem_mb: {type: integer, minimum: 1000}
+      error_profile: {type: string, description: "'learn' or a strategy name whose ERROR/ profile is reused (-E)"}
+      samples:
+        oneOf:
+          - {type: string, enum: [all]}
+          - {type: array, items: {type: string}}
+      exclude: {type: array, items: {type: string}}
+      recurrence: {enum: [false, posthoc, recall]}
+      recurrence_from: {type: [string, "null"]}
+      unique: {enum: [false, library, plant]}
+      coverage_samples: {type: array, items: {type: string}}
+      rate_dispersion:
+        enum: [shared, group, moderated]
+        description: >-
+          figure rate tests (workflow/scripts/figure_generation/qp_rate_helpers.R): dispersion for between-group
+          comparisons -- shared (one Pearson phi per panel, floored at 1, t on residual df), group (per-group phi,
+          Welch-Satterthwaite t) or moderated (per-group phi squeezed with limma::squeezeVar). Within-sample
+          comparisons (O/E vs 1, region / category contrasts) always use shared.
+      shared_tissue:
+        description: "shared-across-tissue set for Fig 2 / Supp Fig 3 from the --rescue rows (default on when rescue); false = off"
+        oneOf:
+          - {type: boolean, enum: [false]}
+          - type: object
+            additionalProperties: false
+            properties:
+              pon_votes: {type: [string, "null"], description: "PoN merged vote table: own-plant-only votes do not block a rescue"}
+              coverage_from: {type: [string, "null"], description: "calls dir (under results/) whose coverage BEDs to use"}
+      helpers:
+        type: object
+        additionalProperties: false
+        properties:
+          region_burden:
+            type: object
+            additionalProperties: false
+            properties:
+              regions: {type: array, items: {type: string}, minItems: 1}
+              samples:
+                oneOf:
+                  - {type: string, enum: [all]}
+                  - {type: array, items: {type: string}}
+            required: [regions]
+          region_oe:
+            type: object
+            description: "tag -> sample_ids; tag 'default' writes the untagged table"
+            additionalProperties: {type: array, items: {type: string}}
+          gene_class:
+            description: "'all', a sample list, or tag -> sample list ('all' allowed as a list value)"
+            oneOf:
+              - {type: string, enum: [all]}
+              - {type: array, items: {type: string}}
+              - type: object
+                additionalProperties:
+                  oneOf:
+                    - {type: string, enum: [all]}
+                    - {type: array, items: {type: string}}
+properties:
+  dupcaller_callers:
+    type: object
+    description: "DupCaller versions: env (workflow/envs/<env>), ref_dir (indexed reference copies under OUTDIR), flags"
+    minProperties: 1
+    additionalProperties:
+      type: object
+      additionalProperties: false
+      properties:
+        env: {type: string, pattern: "\\.ya?ml$"}
+        ref_dir: {type: string}
+        flags: {type: string}
+      required: [env, ref_dir]
+  dupcaller_strategies:
+    type: object
+    additionalProperties: false
+    properties:
+      defaults: {$ref: "#/definitions/strategy"}
+      strategies:
+        type: object
+        additionalProperties: {$ref: "#/definitions/strategy"}
+    required: [strategies]
+required: [dupcaller_callers, dupcaller_strategies]

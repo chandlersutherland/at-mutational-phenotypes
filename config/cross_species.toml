@@ -1,0 +1,104 @@
+# Cross-species MSH2 / ATM knockout SBS96 deltas (Fig 3H, Supp Fig 4B): published other-species data only.
+# The four contrasts the paper uses; the Arabidopsis contrasts are recomputed from this pipeline's calls by the figure rules.
+# Read by workflow/scripts/cross_species/ (env CS_CONFIG); paths relative to the repository root.
+
+[paths]
+raw = "results/cross_species/raw"
+refs = "results/cross_species/refs"
+processed = "results/cross_species/processed"
+results = "results/cross_species"
+
+[genomes.GRCh37]
+url = "https://ftp.ensembl.org/pub/grch37/current/fasta/homo_sapiens/dna/Homo_sapiens.GRCh37.dna.primary_assembly.fa.gz"
+include = ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","X","Y"]
+alias = { "23" = "X", "24" = "Y" }   # Zou 2021 call lists code chrX/chrY as 23/24
+
+[genomes.Galgal4]
+# Ensembl 85 is the last release on Galgal4, the build Nemeth 2020 and Poti 2019 used.
+url = "https://ftp.ensembl.org/pub/release-85/fasta/gallus_gallus/dna/Gallus_gallus.Galgal4.dna.toplevel.fa.gz"
+include = ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","32","W","Z","LGE64","LGE22C19W28_E50C23"]
+
+[genomes.R64]
+url = "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/GCF_000146045.2_R64/GCF_000146045.2_R64_genomic.fna.gz"
+# 16 nuclear chromosomes; NC_001224 (mito) excluded
+include = ["NC_001133","NC_001134","NC_001135","NC_001136","NC_001137","NC_001138","NC_001139","NC_001140","NC_001141","NC_001142","NC_001143","NC_001144","NC_001145","NC_001146","NC_001147","NC_001148"]
+
+[downloads.liu_zhang_2021_corr2023]
+url = "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10073079/supplementaryFiles"
+zip_member = "41467_2023_37354_MOESM3_ESM.xlsx"     # corrected Supplementary Data 1
+dest = "liu_zhang_2021_corr2023/suppdata1_corrected.xlsx"
+
+[downloads.zou_2021_subs]
+url = "https://raw.githubusercontent.com/Nik-Zainal-Group/COMSIG_KO/master/00_common/total_subs_43genes.txt"
+dest = "zou_2021/total_subs_43genes.txt"
+
+[downloads.zou_2021_indels]
+url = "https://raw.githubusercontent.com/Nik-Zainal-Group/COMSIG_KO/master/00_common/total_indels_43genes.txt"
+dest = "zou_2021/total_indels_43genes.txt"
+
+[downloads.zou_2021_samples]
+url = "https://raw.githubusercontent.com/Nik-Zainal-Group/COMSIG_KO/master/00_common/allsamples43genes.txt"
+dest = "zou_2021/allsamples43genes.txt"
+
+[downloads.nemeth_2020]
+url = "https://ars.els-cdn.com/content/image/1-s2.0-S1568786420300677-mmc1.xlsx"
+dest = "nemeth_2020/mmc1.xlsx"
+
+[[contrast]]
+id = "msh2_yeast"
+gene = "MSH2"
+species = "S. cerevisiae"
+study = "Liu & Zhang 2021 Nat Commun, 2023 correction"
+source = "liu_zhang_2021"
+genome = "R64"
+variant_style = "vcf"
+normalize = "per_time"
+# Paper text: first-round msh2-delta MA ~1,511 generations; second-round MSH2-restored
+# MA ~684 generations. Verify against the corrected supplement before relying on per_time.
+ko_time = 1511
+wt_time = 684
+time_unit = "generations"
+indels = true
+
+[[contrast]]
+id = "msh2_human"
+gene = "MSH2"
+species = "Human"
+study = "Zou et al. 2021 Nat Cancer (iPSC)"
+source = "zou_2021"
+genome = "GRCh37"
+variant_style = "vcf"
+ko = "MSH2"
+wt = "ATP2B4"
+normalize = "per_time"       # per cell doubling, from allsamples43genes.txt
+time_unit = "doublings"
+indels = true
+caveat = "WT arm is the ATP2B4-knockout control line, not an untouched WT"
+
+[[contrast]]
+id = "atm_human"
+gene = "ATM"
+species = "Human"
+study = "Zou et al. 2021 Nat Cancer (iPSC)"
+source = "zou_2021"
+genome = "GRCh37"
+variant_style = "vcf"
+ko = "ATM"
+wt = "ATP2B4"
+normalize = "per_time"
+time_unit = "doublings"
+indels = true
+caveat = "WT arm is the ATP2B4-knockout control line; Zou et al. called no ATM signature"
+
+[[contrast]]
+id = "msh2_chicken"
+gene = "MSH2"
+species = "Chicken"
+study = "Nemeth et al. 2020 DNA Repair (DT40)"
+source = "nemeth_2020"
+genome = "Galgal4"
+variant_style = "isomut"
+isomut_offset = 1           # fixed by scripts/validate_id83.py (400/400 deletions match ref)
+normalize = "per_sample"
+indels = true
+caveat = "2 MSH2-/- vs 3 WT clones; WT sequenced in a different year/batch"

@@ -1,0 +1,17 @@
+# inputs and outputs live outside version control (symlink data/ and results/ to scratch if needed)
+/data
+/results
+/logs
+/benchmarks
+.snakemake/
+/output
+# editor / OS / language junk
+*~
+.DS_Store
+__pycache__/
+.ipynb_checkpoints/
+Rplots.pdf
+.dev/
+/tmp
+workflow/profiles/savio/
+config/check_*.yaml

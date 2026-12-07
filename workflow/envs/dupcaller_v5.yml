@@ -1,0 +1,20 @@
+name: dupcaller_v5
+# DupCaller v5 = DupCaller 1.2.12 (AlexandrovLab main @ 06bdc31) + mate merge / fragment key / indel context trim
+# (branch e20-mate-merge @ 0c89dde on github.com/chandlersutherland/DupCaller; upstream PR pending).
+# The new flags are off by default, so rule dupcaller_v5_call passes them explicitly (config dupcaller_v5.flags).
+# PERF (needed by `index`) is vendored inside DupCaller.
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - htslib
+  - samtools
+  - pysam
+  - pip
+  - pip:
+    - git+https://github.com/chandlersutherland/DupCaller.git@0c89dde550b1b7f9c9445da153b0975e4cb7e565
+# python 3.12 matches the GS cluster's python module, so ~/.local/lib/python3.12 (user site, which snakemake
+# doesn't block the way it drops PYTHONPATH) would shadow the pinned numpy/pandas/h5py here
+variables:
+  PYTHONNOUSERSITE: "1"

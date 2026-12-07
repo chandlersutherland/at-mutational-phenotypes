@@ -1,0 +1,37 @@
+# Slurm profile (snakemake-executor-plugin-slurm). Run: snakemake --profile workflow/profiles/slurm
+# Fill in the account / partition (and QoS if your cluster needs one) before the first run.
+executor: slurm
+jobs: 14
+cores: 224
+software-deployment-method: conda
+printshellcmds: True
+restart-times: 1          # retries; rules with runtime=f(attempt) get more time on the retry
+latency-wait: 60
+rerun-incomplete: True
+rerun-triggers: mtime
+
+default-resources:
+  slurm_account: "<ACCOUNT>"
+  slurm_partition: "<PARTITION>"
+  # slurm_extra: "'--qos=<QOS>'"
+  runtime: f"{60 + (attempt-1)*360}min"
+  threads: "4 ** attempt"
+  mem_mb: "threads * 4000"
+
+# per-rule resources (minutes / MB) of the paper run
+set-resources:
+  bwa_map_ma: {runtime: 800}
+  cs_analyze: {threads: 1, mem_mb: 8000, runtime: 30}
+  cs_build_tables: {threads: 1, mem_mb: 16000, runtime: 30}
+  cs_download_genome: {threads: 1, mem_mb: 4000, runtime: 60}
+  cs_download_supplements: {threads: 1, mem_mb: 4000, runtime: 30}
+  cs_genome_denominators: {threads: 1, mem_mb: 16000, runtime: 90}
+  dup_bwa_map: {runtime: 480}
+  dup_extract_barcode: {runtime: 120}
+  dup_mark_duplicates: {runtime: 480, mem_mb: 40000}
+  dup_mark_duplicates_germline: {runtime: 2160, mem_mb: 40000}
+  dup_samtools: {runtime: 4320}
+  dup_samtools_2: {runtime: 4320}
+  gene_annotation: {threads: 1, mem_mb: 16000, runtime: 30}
+  individual_gvcf: {runtime: 480, mem_mb: 36000}
+  mark_duplicates_ma: {runtime: 30, mem_mb: 20000}

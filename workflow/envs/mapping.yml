@@ -1,0 +1,12 @@
+name: mapping
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+# - samtools==1.20
+ - bwa==0.7.18
+ - biobambam=2.0.78 #this install has worked before
+# - biobambam==2.0.183 #this version is in the wrapper
+# - bbmap==39.01
+#  - cutadapt
+#  - bbmap==39.01

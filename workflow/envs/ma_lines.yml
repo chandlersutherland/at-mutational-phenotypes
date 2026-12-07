@@ -1,0 +1,12 @@
+name: ma_lines
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - sra-tools>=3.0
+  - bwa==0.7.18
+  - samtools
+  - gatk4==4.6.2.0
+  - tabix
+  - bcftools
+  - bedtools

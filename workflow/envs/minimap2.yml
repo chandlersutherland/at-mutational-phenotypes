@@ -1,0 +1,8 @@
+name: minimap2
+# uni_ws_block_paf (workflow/rules/uni_ws.smk): TAIR10 block vs Ws-4 Chr1; 2.28 = the version used for the paper
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - minimap2=2.28
+  - samtools

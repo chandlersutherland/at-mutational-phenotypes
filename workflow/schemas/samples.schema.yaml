@@ -1,0 +1,21 @@
+$schema: "http://json-schema.org/draft-07/schema#"
+description: one row per duplex library (config/sample_file.csv). FASTQs are read from data/samples/{seq_id}/{r1,r2}.
+type: object
+properties:
+  seq_id: {type: string, pattern: '^[A-Za-z0-9_]+$', description: "sequencing batch; FASTQ folder name"}
+  sample_id: {type: string, pattern: '^[A-Za-z0-9_]+$', description: "library ID (unique)"}
+  sample_name: {type: string}
+  individual: {type: string, description: "plant the library was made from; libraries of one plant share germline"}
+  library_type: {type: string}
+  planting_id: {type: string}
+  plant_id: {type: string}
+  genotype: {type: string}
+  replicate: {type: string}
+  tissue: {type: string, enum: [leaf, root, pollen, seed]}
+  day_length: {type: string, enum: [SD, LD]}
+  light: {type: string}
+  fmol_input: {type: string, description: "library input (fmol, qPCR)"}
+  r1: {type: string}
+  r2: {type: string}
+  seq_provider: {type: string}
+required: [seq_id, sample_id, individual, genotype, tissue, day_length, r1, r2]

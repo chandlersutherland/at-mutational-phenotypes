@@ -1,0 +1,14 @@
+name: py_tables
+# Small Python env for the strategy finalize / coverage-cache / region-helper / figure-table scripts (numpy, scipy,
+# pandas, pysam; no DupCaller), so those rules do not need the DupCaller env.
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - numpy
+  - scipy
+  - pandas
+  - pysam
+variables:
+  PYTHONNOUSERSITE: "1"

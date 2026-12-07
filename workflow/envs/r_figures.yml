@@ -1,0 +1,44 @@
+name: r_figures
+# R env for the figure / table / annotation R scripts: R 4.4 with Bioconductor 3.20 from bioconda (the paper's
+# figures were drawn with Bioconductor 3.19, which bioconda does not provide). mutspecdist (GitHub, not on CRAN)
+# is installed by r_figures.post-deploy.sh. BSgenome.Athaliana.TAIR.TAIR10 is not on Bioconductor; rule
+# bsgenome_tair10 forges it from the TAIR10 FASTA into results/annotation/R_lib/.
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - r-base=4.4
+  - bioconductor-annotationdbi
+  - bioconductor-biostrings
+  - bioconductor-bsgenome=1.74
+  - bioconductor-bsgenomeforge=1.6
+  - bioconductor-genomicfeatures=1.58
+  - bioconductor-genomicranges
+  - bioconductor-iranges
+  - bioconductor-limma=3.62
+  - bioconductor-mutationalpatterns=3.16
+  - bioconductor-org.at.tair.db=3.20
+  - bioconductor-rsamtools
+  - bioconductor-rtracklayer
+  - bioconductor-txdbmaker=1.2
+  - bioconductor-variantannotation=1.52
+  - r-data.table
+  - r-dplyr
+  - r-ggh4x
+  - r-ggplot2>=4.0
+  - r-ggrepel
+  - r-ggsignif
+  - r-openxlsx
+  - r-patchwork
+  - r-png
+  - r-purrr
+  - r-ragg
+  - r-rcolorbrewer
+  - r-readr
+  - r-rlang
+  - r-scales
+  - r-stringr
+  - r-tibble
+  - r-tidyr
+  - r-tidyverse=2.0
+  - r-remotes

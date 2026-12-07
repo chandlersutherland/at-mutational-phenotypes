@@ -1,0 +1,41 @@
+$schema: "http://json-schema.org/draft-07/schema#"
+description: >
+  config/config.yaml. Checked at start-up by workflow/rules/common.smk (snakemake.utils.validate).
+  The DupCaller strategies block has its own schema (dupcaller_strategies.schema.yaml, checked in calling.smk).
+type: object
+properties:
+  samples: {type: string, description: "sample sheet (CSV, one row per library; schema samples.schema.yaml)"}
+  ma_lines: {type: string, description: "Weng et al. 2019 mutation-accumulation line SRA table (CSV)"}
+  sra_runs: {type: string, description: "SRA run accession per library (TSV: sample_id, sra_run, biosample, in_call_set)"}
+  reads_from_sra: {type: boolean, default: false, description: "download reads from SRA instead of reading data/samples/"}
+  outdir: {type: string, default: results}
+  tmpdir: {type: string, description: "temporary files of MarkDuplicates / sort / GATK"}
+  reference:
+    type: object
+    properties:
+      fasta: {type: string}
+    required: [fasta]
+  germline_exclude_seq_ids: {type: array, items: {type: string}}
+  germline_recurrence_min: {type: integer, minimum: 1}
+  overlap_trim: {type: boolean, default: false}
+  ma_joint: {type: object, required: [experiment, chroms, snv_callable_bed, indel_callable_bed]}
+  dupcaller_v5: {type: object, required: [pon]}
+  dupcaller_callers:
+    type: object
+    additionalProperties:
+      type: object
+      properties:
+        env: {type: string}
+        ref_dir: {type: string}
+        flags: {type: string}
+      required: [env, ref_dir, flags]
+  dupcaller_strategies: {type: object}
+  uni_ws_build: {type: object}
+  cross_species: {type: string, description: "TOML file of the cross-species MSH2 / ATM contrasts"}
+  expression_atlas: {type: object}
+  expression_classes: {type: object}
+  figure_strategies: {type: array, items: {type: string}, default: []}
+  final_strategy: {type: string, description: "strategy whose figures are copied to output/figures/final_figures/"}
+  figure_helpers: {type: object}
+required: [samples, ma_lines, tmpdir, reference, dupcaller_v5, dupcaller_callers, dupcaller_strategies,
+           uni_ws_build, cross_species, expression_atlas, expression_classes, final_strategy, figure_helpers, ma_joint]
