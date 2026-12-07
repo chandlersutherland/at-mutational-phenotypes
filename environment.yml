@@ -1,5 +1,5 @@
 name: at-mutational-phenotypes
-# Driver environment: Snakemake and the Slurm executor plugin. Each rule's tools come from its own conda env
+# Driver environment: Snakemake, the Slurm executor plugin, samtools / htslib. Each rule's tools come from its own conda env
 # (workflow/envs/), which Snakemake builds on first use.
 channels:
   - conda-forge
@@ -10,3 +10,5 @@ dependencies:
   - snakemake-executor-plugin-slurm=1.5.0
   - pandas
   - pyyaml
+  - samtools
+  - htslib   # bgzip / tabix (workflow/scripts/zenodo_restore.py)
