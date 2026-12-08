@@ -148,6 +148,7 @@ dupcaller_strategies:
       unique: plant
       shared_tissue:
         pon_votes: results/dupcaller_v5_pon2_scan/merged.tsv.gz
+        coverage_from: shared_site_coverage   # paper's mask-free duplex depth at the shared sites (resources/shared_site_coverage)
     v5_pon2_learn_recur:
       # final strategy: v5_pon2_learn + post-hoc cross-plant recurrence position mask, one call per plant
       calls_from: v5_pon2_learn
@@ -156,6 +157,7 @@ dupcaller_strategies:
       rescue: true
       shared_tissue:
         pon_votes: results/dupcaller_v5_pon2_scan/merged.tsv.gz
+        coverage_from: shared_site_coverage   # paper's mask-free duplex depth at the shared sites (resources/shared_site_coverage)
     v5_pon2_chloroplast:
       # ChrC only, as v5_pon2_learn_recur (-maf 0.35 --rescue, posthoc recurrence,
       # unique plant) with the organelle pon2 masks; uni libraries use the same masks (organelles

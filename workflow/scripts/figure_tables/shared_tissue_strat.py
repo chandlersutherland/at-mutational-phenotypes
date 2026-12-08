@@ -14,7 +14,7 @@ A rescued row (FILTER duplex_vaf or masked in DupCaller's *_fail.vcf) is kept wh
     ignored). Votes come from results/dupcaller_v5_pon2_scan/merged.tsv.gz (SNV: position; indel: REF span).
 Sites called in >= 2 plants are not removed here; fig2_E_read_vaf.R drops them (cross_individual_recurrent).
 {sid}_coverage.bed.gz(.tbi) are symlinked from the coverage source (argument 5; the workflow passes the strategy's own
-call). That coverage BED has no rows at masked positions, so a rescued site inside an own-plant PoN mask reads 0
+call unless shared_tissue.coverage_from is set). A masked call's coverage BED has no rows at masked positions, so a rescued site inside an own-plant PoN mask reads 0
 duplex coverage and is dropped by fig2_E_read_vaf.R's coverage floor.
 
 Usage: python shared_tissue_strat.py <main_strat> <out_strat> <calls_dir> <pon_votes|-> <coverage_calls_dir>

@@ -263,6 +263,36 @@ rule fig_table_msh2_cosine:
 
 
 
+rule shared_site_coverage_beds:
+    # duplex depth at the Fig 2 / Supp Fig 3 shared-tissue sites, one bgzipped, tabix-indexed BED per Col-0 LD 15 tissue
+    # library, from resources/shared_site_coverage/shared_site_coverage.tsv. The table holds the paper's depths from a
+    # DupCaller v5 call without germline or PoN masks; the final call has no coverage rows at masked positions, and the
+    # pon2 mask covers most sites shared across tissues of one plant (per-library votes include the plant's own
+    # libraries). Used when a strategy's shared_tissue.coverage_from is shared_site_coverage.
+    input:
+        'resources/shared_site_coverage/shared_site_coverage.tsv',
+    output:
+        bed=[f'{OUTDIR}/shared_site_coverage/{r.seq_id}/{r.sample_id}/{r.sample_id}_coverage.bed.gz'
+             for r in FIG_TIS12.itertuples()],
+        tbi=[f'{OUTDIR}/shared_site_coverage/{r.seq_id}/{r.sample_id}/{r.sample_id}_coverage.bed.gz.tbi'
+             for r in FIG_TIS12.itertuples()],
+    log:
+        f'{OUTDIR}/shared_site_coverage/shared_site_coverage_beds.log',
+    localrule: True
+    conda:
+        '../envs/dupcaller_v5.yml'
+    shell:
+        """
+        set -euo pipefail
+        for bed in {output.bed}; do
+            sid=$(basename "$bed" _coverage.bed.gz)
+            awk -v s="$sid" 'BEGIN{{FS=OFS="\t"}} NR > 1 && $1 == s {{$1 = ""; sub(/^\t/, ""); print}}' {input} \
+                | sort -k1,1 -k2,2n | bgzip -c > "$bed"
+            tabix -f -p bed "$bed"
+        done > {log} 2>&1
+        """
+
+
 def _shared_inputs(wildcards):
     s = STRATEGIES[wildcards.strategy]
     sh = s.get('shared_tissue') or {}
@@ -273,6 +303,8 @@ def _shared_inputs(wildcards):
         d['votes'] = sh['pon_votes']
     cov = sh.get('coverage_from') or s['calls_dir']   # default: the strategy's own call (coverage BEDs symlinked)
     d['coverage'] = [f"{OUTDIR}/{cov}/{r.seq_id}/{r.sample_id}/{r.sample_id}_coverage.bed.gz" for r in FIG_TIS12.itertuples()]
+    if sh.get('coverage_from'):
+        d['coverage_tbi'] = [f + '.tbi' for f in d['coverage']]
     return d
 
 
