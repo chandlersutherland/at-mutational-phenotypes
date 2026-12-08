@@ -101,9 +101,8 @@ for sid in SIDS:
                              sum(float(cov[c][mk[c] > 0].sum()) for c in CHROMS)))
     print(sid, file=sys.stderr, flush=True)
 for st in STRATS:
-    tag = os.environ.get('GC_TAG')  # per sample-set tables (strategy figure helpers)
-    out = os.environ.get('GC_OUT') or f'output/reports/v5_posthoc_gene_class_counts_{st}' + (f'_{tag}' if tag else '') + '.tsv'
-    assert not os.environ.get('GC_OUT') or len(STRATS) == 1
+    out = os.environ['GC_OUT']
+    assert len(STRATS) == 1
     with open(out, 'w') as fh:
         fh.write('sample_id\tbed_name\tn_molecules\tn_unique\tduplex_bases\tduplex_bases_union\n')
         for r in rows[st]:

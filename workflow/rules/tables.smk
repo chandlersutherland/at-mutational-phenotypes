@@ -81,7 +81,7 @@ rule fig_table_s1:
     conda:
         R_ENV,
     script:
-        '../scripts/supplementary_tables/e20_sample_table.R'
+        '../scripts/supplementary_tables/table_s1_libraries.R'
 
 
 

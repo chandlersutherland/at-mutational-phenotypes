@@ -31,24 +31,6 @@ representatives <- sample_meta %>%
 
 stopifnot(n_distinct(representatives$individual) == 7)
 
-# Optional e23 add-on (figure1_composite_v2 e20+e23 variant, 2026-10-08):
-# when the rule passes e23_sample_meta, the e23 Col-0 leaf plants at
-# params$e23_age_days (named per day length, e.g. list(SD = 40, LD = 30);
-# one library per plant, no fmol titration) are added as extra
-# representatives alongside the 6 e20 plants above. Without it, the panel
-# is unchanged.
-representatives <- representatives %>% mutate(experiment = 'e20')
-if (!is.null(snakemake@input$e23_sample_meta)) {
-  e23_age_days <- unlist(snakemake@params$e23_age_days)
-  e23_representatives <- read_csv(snakemake@input$e23_sample_meta, show_col_types = FALSE) %>%
-    filter(str_trim(genotype) == 'Col-0', tissue == 'leaf', day_length %in% names(e23_age_days)) %>%
-    filter(str_detect(individual, paste0(' ', e23_age_days[day_length], ' ', day_length, ' '))) %>%
-    distinct(sample_id, individual, day_length) %>%
-    mutate(experiment = 'e23')
-  stopifnot(nrow(e23_representatives) > 0,
-            !any(e23_representatives$sample_id %in% representatives$sample_id))
-  representatives <- bind_rows(representatives, e23_representatives)
-}
 
 # --- parse DupCaller's per-sample key-value burden files (same
 # read_burden_kv-style pattern as col0_sd_leaf_nuclear_burden.R) ---
@@ -97,7 +79,7 @@ stopifnot(nrow(burden_df) == nrow(representatives) * 2)
 
 # pool libraries per plant (exact Poisson 95% CI on the summed count)
 burden_df <- burden_df %>%
-  group_by(across(any_of(c('individual', 'day_length', 'experiment', 'mutation_type')))) %>%
+  group_by(across(any_of(c('individual', 'day_length', 'mutation_type')))) %>%
   summarise(n_libraries = n(), n_mut = sum(n_mut), duplex_bases = sum(duplex_bases), .groups = 'drop') %>%
   mutate(burden = n_mut / duplex_bases,
          lower  = qchisq(0.025, 2 * n_mut) / 2 / duplex_bases,
@@ -173,16 +155,6 @@ p <- ggplot(burden_df, aes(x = x_pos, y = burden, color = day_length)) +
     legend.position        = 'inside'
   )
 
-# e23 add-on variant only: distinguish experiments by point shape (group
-# pinned to day_length so the dodge stays at 2 slots and the SD/LD bracket
-# x positions above still line up).
-if (n_distinct(burden_df$experiment) > 1) {
-  p <- p +
-    aes(shape = experiment, group = day_length) +
-    scale_shape_manual(values = c(e20 = 16, e23 = 17),
-                       labels = c(e20 = 'e20', e23 = paste0('e23\n', paste0(names(e23_age_days), ' day ', e23_age_days, collapse = '\n'))),
-                       name = NULL)
-}
 
 ggsave(snakemake@output$png, plot = p, width = 6, height = 6, dpi = 300)
 ggsave(snakemake@output$pdf, plot = p, width = 6, height = 6, device = cairo_pdf)

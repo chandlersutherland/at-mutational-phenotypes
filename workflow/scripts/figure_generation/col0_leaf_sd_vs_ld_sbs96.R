@@ -36,24 +36,6 @@ representatives <- sample_meta %>%
 
 stopifnot(n_distinct(representatives$individual) == 7)
 
-# Optional e23 add-on (figure1_composite_v2 e20+e23 variant, 2026-10-08):
-# when the rule passes e23_sample_meta, the e23 Col-0 leaf plants at
-# params$e23_age_days (named per day length, e.g. list(SD = 40, LD = 30);
-# one library per plant, no fmol titration) are added as extra
-# representatives alongside the 6 e20 plants above. Without it, the panel
-# is unchanged.
-representatives <- representatives %>% mutate(experiment = 'e20')
-if (!is.null(snakemake@input$e23_sample_meta)) {
-  e23_age_days <- unlist(snakemake@params$e23_age_days)
-  e23_representatives <- read_csv(snakemake@input$e23_sample_meta, show_col_types = FALSE) %>%
-    filter(str_trim(genotype) == 'Col-0', tissue == 'leaf', day_length %in% names(e23_age_days)) %>%
-    filter(str_detect(individual, paste0(' ', e23_age_days[day_length], ' ', day_length, ' '))) %>%
-    distinct(sample_id, individual, day_length) %>%
-    mutate(experiment = 'e23')
-  stopifnot(nrow(e23_representatives) > 0,
-            !any(e23_representatives$sample_id %in% representatives$sample_id))
-  representatives <- bind_rows(representatives, e23_representatives)
-}
 
 rep_tri_files <- keep(snakemake@input$tri, ~ basename(dirname(.x)) %in% representatives$sample_id)
 stopifnot(length(rep_tri_files) == nrow(representatives))

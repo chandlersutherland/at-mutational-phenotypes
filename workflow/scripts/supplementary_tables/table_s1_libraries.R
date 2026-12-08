@@ -1,4 +1,4 @@
-# Supplementary table: every sequenced e20 library/plant, with sequencing and DupCaller duplex statistics.
+# Supplementary table: every sequenced library/plant, with sequencing and DupCaller duplex statistics.
 # Snakemake rule fig_table_s1 (workflow/rules/tables.smk).
 # Sources
 #   sample metadata      config/sample_file.csv

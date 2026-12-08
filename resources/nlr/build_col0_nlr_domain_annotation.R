@@ -1,4 +1,4 @@
-# Col-0 NLR class + domain annotation in genomic coordinates, for autoimmune_defense_nlr_gsea.Rmd.
+# Col-0 NLR class + domain annotation in genomic coordinates (resources/nlr/col0_nlr_class.tsv, col0_nlr_domains.bed).
 
 # Sources (e14 pan-NLRome popgen, filtered to Col-0 = Ecotype "ATHALIANA"):
 #   Atha_NLRome_GeneTable.txt : gene -> refined clade (Clade column)
@@ -19,7 +19,7 @@
 suppressPackageStartupMessages({ library(tidyverse); library(Biostrings) })
 
 P   <- Sys.getenv('NLR_POPGEN_DIR', unset = NA); stopifnot(!is.na(P))
-OUT <- 'output/reports/autoimmune_defense_nlr_gsea_data'
+OUT <- 'resources/nlr'
 GTF <- 'data/Araport11_GTF_genes_transposons.current.gtf'
 known_rnl <- c(AT1G33560 = 'ADR1', AT4G33300 = 'ADR1-L1', AT5G04720 = 'ADR1-L2',
                AT5G66900 = 'NRG1A', AT5G66910 = 'NRG1B')

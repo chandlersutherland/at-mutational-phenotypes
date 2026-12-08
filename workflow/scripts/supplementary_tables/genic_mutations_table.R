@@ -7,22 +7,18 @@ suppressPackageStartupMessages({
   library(GenomicRanges); library(VariantAnnotation); library(GenomicFeatures); library(txdbmaker)
   library(Rsamtools); library(Biostrings)
 })
-STRAT <- 'v5_ponown_hap_recurmask_uniqplant'
-smk <- exists('snakemake')
-calls <- function(suf) {
-  if (smk) return(unlist(snakemake@input[[suf]]))
-  Sys.glob(sprintf('results/dupcaller/*/%s/nuclear/KVKCS*/KVKCS*_%s.vcf', STRAT, suf))
-}
-inp <- function(name, default) if (smk) snakemake@input[[name]] else default
-SAMPLES <- inp('samples', 'output/supplementary_tables/supp_table_e20_samples.tsv')
-GENES <- inp('genes_bed', 'output/reports/go_enrichment_data/pc_genes_nuclear_sorted.bed')
-FEATURES <- inp('features', 'output/reports/mutated_genes_consequences_data/rep_tx_features.rds')
-FASTA <- inp('fasta', 'data/Athaliana_447_TAIR10.fa')
-GENE_SETS <- inp('gene_sets', 'output/reports/defense_pathway_mutations_gene_sets.tsv')
-NLR_BED <- inp('nlr_bed', 'resources/nlr/all_NLR.bed')
-NLR_CLASS <- inp('nlr_class', 'output/reports/autoimmune_defense_nlr_gsea_data/col0_nlr_class.tsv')
-OUT <- if (smk) snakemake@output[['tsv']] else 'output/supplementary_tables/supp_table_2_genic_mutations.tsv'
-OUT_XLSX <- if (smk) snakemake@output[['xlsx']] else sub('\\.tsv$', '.xlsx', OUT)
+# inputs and outputs from the rule (fig_table_s2)
+calls <- function(suf) unlist(snakemake@input[[suf]])
+inp <- function(name) snakemake@input[[name]]
+SAMPLES <- inp('samples')
+GENES <- inp('genes_bed')
+FEATURES <- inp('features')
+FASTA <- inp('fasta')
+GENE_SETS <- inp('gene_sets')
+NLR_BED <- inp('nlr_bed')
+NLR_CLASS <- inp('nlr_class')
+OUT <- snakemake@output[['tsv']]
+OUT_XLSX <- snakemake@output[['xlsx']]
 
 GENO <- c('Col-0', 'atm', 'csa', 'msh2', 'dnd1', 'snc1-1', 'snc2-1d', 'uni-1D/+')
 EFFECTS <- c('Nonsense', 'Frameshift', 'Start-lost', 'Stop-lost', 'Missense', 'In-frame indel', 'Silent',
